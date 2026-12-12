@@ -44,6 +44,14 @@ function importRender(){
  const order=(m.subject||'').match(/#([A-Z0-9]{8,30})\b/i);
  if(order){const p=document.createElement('p');p.textContent='Pedido informado: '+orderId+' · '+related.length+' mensagem(ns) relacionada(s) nesta consulta';card.append(p);if(related.length>1){const d=document.createElement('details');const summary=document.createElement('summary');summary.textContent='Ver histórico relacionado';d.append(summary);for(const x of related){const line=document.createElement('p');line.textContent=importType(x)+' — '+(Number.isFinite(x.date)?new Date(x.date).toLocaleString('pt-BR'):'Data indisponível');d.append(line);}card.append(d);}}
  const p=document.createElement('p');p.textContent=(m.snippet||'').replace(/(?:terminado em|final)\s+\d{4}/gi,'final oculto');card.append(p);
+ if(type!=='Outros — revisar'){
+ const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Dados comerciais para conferência';details.append(summary);
+ const subject=m.subject||'',snippet=m.snippet||'',source=subject+' '+snippet;
+ const product=subject.match(/voc[eê] comprou\s+(.+)/i);
+ const fields=[['Produto sugerido',product&&!/\.\.\.|…| e \d+ mais/i.test(product[1])?product[1]:''],['Quantidade',source.match(/(?:quantidade|qtd\.?)[\s:]+(\d+)\b/i)?.[1]||''],['Valor unitário',source.match(/(?:valor unit[aá]rio|pre[cç]o unit[aá]rio)[\s:]+R\$\s*([\d.]+,\d{2})/i)?.[1]||''],['Total informado',source.match(/(?:valor total|total do pedido|total da compra)[\s:]+R\$\s*([\d.]+,\d{2})/i)?.[1]||''],['Frete',source.match(/(?:valor do frete|frete)[\s:]+R\$\s*([\d.]+,\d{2})/i)?.[1]||''],['Fornecedor', '']];
+ for(const [name,value] of fields){const line=document.createElement('p');line.textContent=name+': '+(value||'Não identificado');details.append(line);}
+ const note=document.createElement('small');note.textContent='Sugestões extraídas do assunto e trecho. Não constituem lançamento ou comprovante.';details.append(note);card.append(details);
+ }
  const label=document.createElement('label');label.textContent='Conferência comercial';const select=document.createElement('select');
  for(const v of importChoices){const o=document.createElement('option');o.value=v;o.textContent=v;select.append(o);}
  select.value=reviews[key]||'Pendente';select.onchange=()=>{const current=importReview();current[key]=select.value;try{localStorage.setItem('mj-import-review-v1',JSON.stringify(current));importStatus.textContent='Classificação salva no navegador; aguardando sincronização com a nuvem. Nenhum lançamento realizado.';}catch{importStatus.textContent='Não foi possível salvar a classificação.';}};label.append(select);card.append(label);
