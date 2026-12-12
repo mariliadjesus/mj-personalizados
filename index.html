@@ -29,10 +29,12 @@ function importType(m){
  return 'Outros — revisar';
 }
 function importReview(){try{return JSON.parse(localStorage.getItem('mj-import-review-v1')||'{}')}catch{return {}}}
+function importOrderId(m){const match=(m.subject||'').match(/#([A-Z0-9]{8,30})\b/i);return match?match[1].toUpperCase():null;}
 function importRender(){
  importResults.replaceChildren();const reviews=importReview();
  for(const m of importRows){
- const type=importType(m),key=importAccount.value+':'+m.id;
+ const type=importType(m),orderId=importOrderId(m),key=importAccount.value+':'+m.id;
+ const related=orderId?importRows.filter(x=>importOrderId(x)===orderId):[m];
  if(importFilter.value!=='all'&&importFilter.value!==type)continue;
  const card=document.createElement('div');card.className='panel';
  const h=document.createElement('h3');h.textContent=type+' · '+(type==='Segurança'?'Alerta de conta':m.subject||'Sem assunto');
@@ -40,7 +42,7 @@ function importRender(){
  card.append(h,meta);
  if(type!=='Segurança'){
  const order=(m.subject||'').match(/#([A-Z0-9]{8,30})\b/i);
- if(order){const p=document.createElement('p');p.textContent='Pedido informado: '+order[1];card.append(p);}
+ if(order){const p=document.createElement('p');p.textContent='Pedido informado: '+orderId+' · '+related.length+' mensagem(ns) relacionada(s) nesta consulta';card.append(p);if(related.length>1){const d=document.createElement('details');const summary=document.createElement('summary');summary.textContent='Ver histórico relacionado';d.append(summary);for(const x of related){const line=document.createElement('p');line.textContent=importType(x)+' — '+(Number.isFinite(x.date)?new Date(x.date).toLocaleString('pt-BR'):'Data indisponível');d.append(line);}card.append(d);}}
  const p=document.createElement('p');p.textContent=(m.snippet||'').replace(/(?:terminado em|final)\s+\d{4}/gi,'final oculto');card.append(p);
  const label=document.createElement('label');label.textContent='Conferência comercial';const select=document.createElement('select');
  for(const v of importChoices){const o=document.createElement('option');o.value=v;o.textContent=v;select.append(o);}
