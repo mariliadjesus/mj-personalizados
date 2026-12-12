@@ -154,7 +154,7 @@ function pendingQueue(data,reviews,purchases){
 async function queueRefresh(){
  const button=$('queue-refresh'),status=$('queue-status'),list=$('queue-list');if(button.disabled||!auth.currentUser)return;button.disabled=true;list.replaceChildren();status.textContent='Consultando fila...';try{const data=await gmailRequest('/gmail/queue');const rows=pendingQueue(data,importReview(),purchases);status.textContent=rows.length+' possível(is) compra(s) para conferir. Fila vazia não garante ausência de compras.';for(const m of rows){const d=document.createElement('div');d.className='panel';const p=document.createElement('p');p.textContent=(m.account==='shopee'?'Shopee':'Mercado Livre')+' · '+new Date(m.date).toLocaleString('pt-BR')+' · '+m.subject+' · '+m.review;const b=document.createElement('button');b.type='button';b.textContent='Conferir compra';b.onclick=()=>{if(importAccount.disabled)return;importReset();importAccount.value=m.account;importFilter.value='all';importRows=[m];importSeen.add(m.id);importRender();importStatus.textContent='Mensagem da fila automática. Consulte o conteúdo completo para conferir.';$('import-results').scrollIntoView({block:'start'});};d.append(p,b);list.append(d);}}catch{status.textContent='Não foi possível consultar a fila do servidor.';}finally{button.disabled=false;}
 }
-$('queue-refresh').onclick=queueRefresh;
+document.getElementById('queue-refresh').onclick=queueRefresh;
 const serverScanButton=document.getElementById('server-scan-refresh');
 async function serverScanStatus(){
  if(serverScanButton.disabled||!auth.currentUser)return;
