@@ -4,7 +4,7 @@ import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged,setPersist
 import {getFirestore,doc,getDocFromServer,runTransaction} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 const config={apiKey:"AIzaSyAmFV352-_ZaBNfpEy5R2HqckuaHvupZgg",authDomain:"mj-personalizados-326d9.firebaseapp.com",projectId:"mj-personalizados-326d9",storageBucket:"mj-personalizados-326d9.firebasestorage.app",messagingSenderId:"715467035574",appId:"1:715467035574:web:1ed54e882a66c1c1aea717"};
 const app=initializeApp(config),auth=getAuth(app),db=getFirestore(app),ref=doc(db,'mj','state');
-const keys=['mj-products-v1','mj-fin-v1','mj-settings-v1','mj-supplies-v1','mj-stock-v1','mj-sales-v1','mj-production-journal','mj-import-review-v1','mj-import-drafts-v1'];
+const keys=['mj-products-v1','mj-fin-v1','mj-settings-v1','mj-supplies-v1','mj-stock-v1','mj-sales-v1','mj-production-journal','mj-import-review-v1','mj-import-drafts-v1','mj-import-learning-v1'];
 const login=document.getElementById('loginbox'),status=document.getElementById('loginstatus'),form=document.getElementById('loginform');
 const workspace=document.getElementById('workspace');let revision=0,baseline='',busy=false,started=false;
 const canonical=value=>JSON.stringify(value,(_k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);const snapshot=()=>Object.fromEntries(keys.filter(k=>localStorage.getItem(k)!==null).map(k=>[k,localStorage.getItem(k)]));
@@ -29,6 +29,8 @@ function importType(m){
  return 'Outros — revisar';
 }
 function importReview(){try{return JSON.parse(localStorage.getItem('mj-import-review-v1')||'{}')}catch{return {}}}
+function importLearning(){try{return JSON.parse(localStorage.getItem('mj-import-learning-v1')||'{}')}catch{return {}}}
+function importSignature(m){if(importType(m)!=='Possível compra')return '';const match=(m.subject||'').match(/^voc[eê] comprou\s+(.+)$/i);if(!match||/\.\.\.|…| e \d+ mais|#/.test(match[1]))return '';return match[1].normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim().slice(0,200);}
 function importOrderId(m){const match=(m.subject||'').match(/#([A-Z0-9]{8,30})\b/i);return match?match[1].toUpperCase():null;}
 function importRender(){
  importResults.replaceChildren();const reviews=importReview();
@@ -82,7 +84,10 @@ function importRender(){
  }
  const label=document.createElement('label');label.textContent='Conferência comercial';const select=document.createElement('select');
  for(const v of importChoices){const o=document.createElement('option');o.value=v;o.textContent=v;select.append(o);}
- select.value=reviews[key]||'Pendente';select.onchange=()=>{const current=importReview();current[key]=select.value;try{localStorage.setItem('mj-import-review-v1',JSON.stringify(current));importStatus.textContent='Classificação salva no navegador; aguardando sincronização com a nuvem. Nenhum lançamento realizado.';}catch{importStatus.textContent='Não foi possível salvar a classificação.';}};label.append(select);card.append(label);
+ select.value=reviews[key]||'Pendente';
+ const signature=importSignature(m),suggestion=document.createElement('small');
+ const suggest=()=>{const history=importLearning();const votes=Object.values(history).filter(v=>v.account===importAccount.value&&v.signature===signature).map(v=>v.choice);const unique=[...new Set(votes)];suggestion.textContent=signature&&select.value==='Pendente'&&votes.length>=2&&unique.length===1?'Sugestão pelo histórico: '+unique[0]+' ('+votes.length+' conferências anteriores). Confirme manualmente.':'';};suggest();
+ select.onchange=()=>{const current=importReview();current[key]=select.value;try{localStorage.setItem('mj-import-review-v1',JSON.stringify(current));const history=importLearning();delete history[key];if(signature&&['Empresarial','Pessoal'].includes(select.value))history[key]={account:importAccount.value,signature,choice:select.value};localStorage.setItem('mj-import-learning-v1',JSON.stringify(history));suggest();importStatus.textContent='Classificação salva no navegador; aguardando sincronização com a nuvem. Nenhum lançamento realizado.';}catch{importStatus.textContent='Não foi possível salvar a classificação.';}};label.append(select,suggestion);card.append(label);
  }else{const p=document.createElement('p');p.textContent='Excluído da conferência comercial.';card.append(p);}
  importResults.append(card);
  }
