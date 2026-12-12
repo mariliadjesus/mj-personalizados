@@ -37,9 +37,20 @@ function importType(m){
 function importReview(){try{return JSON.parse(localStorage.getItem('mj-import-review-v1')||'{}')}catch{return {}}}
 function importLearning(){try{return JSON.parse(localStorage.getItem('mj-import-learning-v1')||'{}')}catch{return {}}}
 function importSignature(m){if(importType(m)!=='Possível compra')return '';const match=(m.subject||'').match(/^voc[eê] comprou\s+(.+)$/i);if(!match||/\.\.\.|…| e \d+ mais|#/.test(match[1]))return '';return match[1].normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim().slice(0,200);}
-function importOrderId(m){const match=(m.subject||'').match(/#([A-Z0-9]{8,30})\b/i);return match?match[1].toUpperCase():null;}
+function importOrderId(m){
+ if(importType(m)==='Segurança')return null;
+ const subject=String(m.subject||''),snippet=String(m.snippet||'');
+ const ids=new Set();
+ for(const t of [subject,snippet])for(const x of t.matchAll(/(?:pedido|compra|order)\s*(?:n[º°o.]?\s*)?(?:#|:)\s*([A-Z0-9-]{8,30})(?![A-Z0-9-])/gi))ids.add(x[1].toUpperCase());
+ return ids.size===1?[...ids][0]:null;
+}
+function importOrderGroups(rows){
+ const groups=new Map();
+ for(const m of rows){const id=importOrderId(m);if(!id)continue;if(!groups.has(id))groups.set(id,[]);const list=groups.get(id);if(!list.some(x=>x.id===m.id))list.push(m);}
+ return [...groups].map(([id,events])=>({id,events:events.sort((a,b)=>(Number(a.date)||0)-(Number(b.date)||0))})).sort((a,b)=>(Number(b.events.at(-1).date)||0)-(Number(a.events.at(-1).date)||0));
+}
 function importRender(){
- importResults.replaceChildren();const reviews=importReview();
+ importResults.replaceChildren();const reviews=importReview();const groups=importOrderGroups(importRows);if(groups.length){const panel=document.createElement('details');panel.className='panel';const head=document.createElement('summary');head.textContent='Acompanhamento de pedidos — '+groups.length+' pedido(s) identificado(s) nas mensagens carregadas';panel.append(head);for(const g of groups){const d=document.createElement('details'),h=document.createElement('summary');h.textContent='Pedido '+g.id+' · '+g.events.length+' evento(s)';d.append(h);for(const m of g.events){const p=document.createElement('p');p.textContent=(Number.isFinite(m.date)?new Date(m.date).toLocaleString('pt-BR'):'Data indisponível')+' — '+importType(m);d.append(p);}const note=document.createElement('small');note.textContent='Eventos sugeridos por e-mail; não confirmam pagamento nem recebimento físico.';d.append(note);panel.append(d);}importResults.append(panel);}
  for(const m of importRows){
  const type=importType(m),orderId=importOrderId(m),key=importAccount.value+':'+m.id;
  const related=orderId?importRows.filter(x=>importOrderId(x)===orderId):[m];
@@ -49,7 +60,7 @@ function importRender(){
  const meta=document.createElement('small');meta.textContent=Number.isFinite(m.date)?new Date(m.date).toLocaleString('pt-BR'):'Data indisponível';
  card.append(h,meta);
  if(type!=='Segurança'){
- const order=(m.subject||'').match(/#([A-Z0-9]{8,30})\b/i);
+ const order=orderId;
  if(order){const p=document.createElement('p');p.textContent='Pedido informado: '+orderId+' · '+related.length+' mensagem(ns) relacionada(s) nesta consulta';card.append(p);if(related.length>1){const d=document.createElement('details');const summary=document.createElement('summary');summary.textContent='Ver histórico relacionado';d.append(summary);for(const x of related){const line=document.createElement('p');line.textContent=importType(x)+' — '+(Number.isFinite(x.date)?new Date(x.date).toLocaleString('pt-BR'):'Data indisponível');d.append(line);}card.append(d);}}
  const p=document.createElement('p');p.textContent=(m.snippet||'').replace(/(?:terminado em|final)\s+\d{4}/gi,'final oculto');card.append(p);
  if(type!=='Outros — revisar'){
