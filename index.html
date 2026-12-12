@@ -64,7 +64,8 @@ function importRender(){
  const orderLabel=document.createElement('label');orderLabel.textContent='Número do pedido (obrigatório para importar)';const orderInput=document.createElement('input');orderInput.value=orderId||'';orderLabel.append(orderInput);form.append(orderLabel);
  const dateLabel=document.createElement('label');dateLabel.textContent='Data da compra (confirme no comprovante)';const dateInput=document.createElement('input');dateInput.type='date';dateLabel.append(dateInput);form.append(dateLabel);
  const register=document.createElement('button');register.type='button';register.textContent='Confirmar compra empresarial';form.append(register);
- register.onclick=()=>{const fail=t=>feedback.textContent=t;const account=importAccount.value,oid=orderInput.value.trim().toUpperCase(),x=supplies.find(z=>z.id===inputs.supplyId.value&&!z.arquivado),p=Number(inputs.packs.value),u=Number(inputs.units.value),t=Number(inputs.total.value),f=Number(inputs.freight.value),q=p*u;
+ const registerFeedback=document.createElement('p');registerFeedback.setAttribute('role','alert');registerFeedback.style.fontWeight='bold';form.append(registerFeedback);
+ register.onclick=()=>{const fail=t=>{registerFeedback.textContent=t;registerFeedback.scrollIntoView({block:'nearest'});};const account=importAccount.value,oid=orderInput.value.trim().toUpperCase(),x=supplies.find(z=>z.id===inputs.supplyId.value&&!z.arquivado),p=Number(inputs.packs.value),u=Number(inputs.units.value),t=Number(inputs.total.value),f=Number(inputs.freight.value),q=p*u;
  if(importReview()[key]!=='Empresarial')return fail('Classifique primeiro como Empresarial.');
  if(!/^[A-Z0-9-]{5,40}$/.test(oid)||!dateInput.value)return fail('Informe número e data do pedido.');
  if(!x||x.unidade!=='un')return fail('Selecione um insumo ativo cadastrado em unidades.');
